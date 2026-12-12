@@ -433,7 +433,7 @@ class Keypad:
             if not devices:
                 raise DeviceNotFound(
                     "no supported keypad found.\n"
-                    "Check it is plugged in with: sdcx list --all"
+                    "Check it is plugged in with: sdcx list"
                 )
             info = devices[0]
         return cls(Transport(info.path), info)
