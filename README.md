@@ -98,10 +98,13 @@ The full device list, and how "verified" differs from "recognised", is in
 
 ```bash
 # recommended: isolated, on PATH
-pipx install git+https://github.com/parsaj-dev/sdcx-keypad
+pipx install sdcx-keypad
 
 # or plain pip
-pip install git+https://github.com/parsaj-dev/sdcx-keypad
+pip install sdcx-keypad
+
+# or the current master instead of the last release
+pipx install git+https://github.com/parsaj-dev/sdcx-keypad
 
 # or from a checkout
 git clone https://github.com/parsaj-dev/sdcx-keypad
