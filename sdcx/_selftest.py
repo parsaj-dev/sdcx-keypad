@@ -104,10 +104,13 @@ class _FakeTransport:
 
     def __init__(self, responses: list[bytes] | None = None):
         self.written: list[list[int]] = []
+        # Frames sent with write() alone, that is, without waiting for a reply.
+        self.unacknowledged: list[list[int]] = []
         self.responses = responses or []
 
     def write(self, payload):
         self.written.append(list(payload))
+        self.unacknowledged.append(list(payload))
 
     def request(self, payload):
         self.written.append(list(payload))
@@ -170,15 +173,64 @@ class TestKeymapPacking(unittest.TestCase):
         self.assertEqual(keymap[18].name, "volume_up")
 
     def test_bulk_keymap_chunking(self):
+        from .protocol import KeyAssignment
+
         pad = _fake_pad()
         pad.transport.responses = [bytes(64), bytes(64)]
-        pad.set_keymap({0: __import__("sdcx.protocol", fromlist=["x"]).KeyAssignment(0, 32, 1, 6, 0)})
+        pad.set_keymap({0: KeyAssignment(0, 32, 1, 6, 0)})
         writes = [w for w in pad.transport.written if w[1] == 9]
         self.assertEqual(len(writes), 2)
-        self.assertEqual(writes[0][1:6], [9, 59, 0, 0, 0])
+        # [group, 9, len, off_lo, off_hi, 0, layer, 0, data...]
+        self.assertEqual(writes[0][1:8], [9, 59, 0, 0, 0, 0, 0])
         # 76 bytes total, so the tail is 20 bytes and declares 20 + 3.
-        self.assertEqual(writes[1][1:6], [9, 76 % 56 + 3, 56, 0, 0])
-        self.assertEqual(writes[0][7:11], [32, 1, 6, 0])
+        self.assertEqual(writes[1][1:8], [9, 76 % 56 + 3, 56, 0, 0, 0, 0])
+        # Data starts at wire offset 8, as PROTOCOL.md §3.3 gives it and as the
+        # single-key write does. A full chunk therefore fills the report.
+        self.assertEqual(writes[0][8:12], [32, 1, 6, 0])
+        self.assertEqual(len(writes[0]), 64)
+
+    def test_bulk_keymap_states_the_layer(self):
+        from .protocol import KeyAssignment
+
+        pad = _fake_pad()
+        pad.set_keymap({0: KeyAssignment(0, 32, 1, 6, 0)}, layer=1)
+        writes = [w for w in pad.transport.written if w[1] == 9]
+        self.assertEqual([w[6] for w in writes], [1, 1])
+
+    def test_bulk_keymap_keeps_indices_the_layout_does_not_name(self):
+        from .protocol import KeyAssignment
+
+        pad = _fake_pad()
+        first = bytearray(64)
+        # key_index 7 is not a key on the K006, but the table still has a slot.
+        first[8 + 28 : 8 + 32] = bytes([19, 0, 0, 0])
+        pad.transport.responses = [bytes(first), bytes(64)]
+        pad.set_keymap({0: KeyAssignment(0, 32, 1, 6, 0)})
+        writes = [w for w in pad.transport.written if w[1] == 9]
+        self.assertEqual(writes[0][8 + 28 : 8 + 32], [19, 0, 0, 0])
+
+    def test_bulk_writes_wait_for_each_reply(self):
+        from .protocol import KeyAssignment
+
+        pad = _fake_pad()
+        pad.set_keymap({0: KeyAssignment(0, 32, 1, 6, 0)})
+        pad.set_key_colors({0: (1, 2, 3)})
+        pad.set_macro_data(bytes(MACRO_AREA_SIZE))
+        self.assertEqual(pad.transport.unacknowledged, [])
+
+
+class TestColourPacking(unittest.TestCase):
+    def test_bulk_colour_chunking(self):
+        pad = _fake_pad()
+        pad.set_key_colors({0: (1, 2, 3), 18: (7, 8, 9)})
+        writes = [w for w in pad.transport.written if w[1] == 18]
+        # Span is (18 + 1) * 3 = 57 bytes: one full chunk and a one-byte tail.
+        self.assertEqual(len(writes), 2)
+        self.assertEqual(writes[0][1:8], [18, 59, 0, 0, 0, 0, 0])
+        self.assertEqual(writes[0][8:11], [1, 2, 3])
+        # key_index 18 starts at byte 54 and straddles the chunk boundary.
+        self.assertEqual(writes[0][8 + 54 : 8 + 56], [7, 8])
+        self.assertEqual(writes[1][1:9], [18, 1 + 3, 56, 0, 0, 0, 0, 9])
 
 
 class TestMacroCodec(unittest.TestCase):
@@ -235,6 +287,15 @@ class TestMacroTransfer(unittest.TestCase):
         self.assertEqual(len(first) - 5, 59)
         second = pad.transport.written[1]
         self.assertEqual(second[3:5], [59, 0])
+
+    def test_reset_writes_an_empty_area(self):
+        pad = _fake_pad()
+        pad.reset_macros()
+        self.assertEqual(pad.transport.written[0][:3], [0x06, 15, 4])
+        chunks = [w for w in pad.transport.written if w[1] == 13]
+        blob = b"".join(bytes(w[5:]) for w in chunks)
+        self.assertEqual(blob, encode_macros([]))
+        self.assertEqual(pad.transport.unacknowledged, [])
 
     def test_read_chunks_at_56(self):
         pad = _fake_pad()

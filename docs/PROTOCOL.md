@@ -70,6 +70,14 @@ resp = os.read(fd, 64)
 Commands are serialised through a queue in the web app; one outstanding
 command at a time. Reads are matched to writes in order.
 
+That queue is load-bearing for multi-chunk writes. Every write is answered with a
+report beginning `0xAA` followed by the sub-command, and the firmware is not ready
+for the next report until it has sent that answer. On firmware 106, chunks written
+back to back without reading the answers are partly lost: a 4096-byte macro write
+stored 37 bytes, and a two-chunk colour write lost the tail of its first chunk. A
+driver must read the answer to each chunk before sending the next. No fixed delay
+is needed beyond that; a full macro area takes about 0.7 seconds.
+
 ### Command groups
 
 The first wire byte is a group selector:
@@ -242,13 +250,18 @@ Key entries are **4 bytes each**: `[type, code1, code2, code3]`.
 |---|---|---|
 | `[7, 56, ...T(off)]` | read | raw key info, 576 bytes total, 56 per chunk, data at `resp[8..]` |
 | `[8, 58, ...T(off), 0, layer]` | read | per-layer keymap, data at `resp[8..]` |
-| `[9, 59, ...T(off), 0, layer, ...data]` | write | bulk keymap; data starts at wire offset 7 |
+| `[9, 59, ...T(off), 0, layer, 0, ...data]` | write | bulk keymap; data starts at wire offset 8 |
 | `[16, 7, ...T(idx*4), 0, layer, 0, type, c1, c2, c3]` | write | single key |
 
-For the bulk write `[9]`, the final chunk sets wire byte 1 to `(total % 56) + 3`
-rather than 59.
+For the bulk write `[9]`, the final chunk sets wire byte 2, the length, to
+`(total % 56) + 3` rather than 59.
 
 Chunking is 56 data bytes per transfer for reads, 56 for keymap writes.
+
+The bundle builds these frames in a 63-element array that excludes the group byte,
+so its `l[7]` is wire offset 8. An earlier revision of this document read that index
+as a wire offset and gave 7; a bulk write built that way stores the whole table
+shifted by one byte. Offset 8 is confirmed on the HCY-K006, firmware 106.
 
 ### 3.4 Per-key RGB
 
@@ -257,10 +270,10 @@ Colour entries are **3 bytes each**: `[r, g, b]`, indexed by `key_index`.
 | command | direction | layout |
 |---|---|---|
 | `[19, 58, ...T(off)]` | read | per-key RGB, 3 bytes/key, data at `resp[8..]` |
-| `[18, 59, ...T(off), ...data]` | write | bulk per-key RGB; data starts at wire offset 7 |
+| `[18, 59, ...T(off), 0, 0, 0, ...data]` | write | bulk per-key RGB; data starts at wire offset 8 |
 | `[20, 3, ...T(idx*3), 0, 0, 0, r, g, b]` | write | **single key colour** |
 
-As with the keymap, the last bulk chunk sets wire byte 1 to `(total % 56) + 3`.
+As with the keymap, the last bulk chunk sets wire byte 2 to `(total % 56) + 3`.
 
 `[20]` is the interesting one for a host-driven light show: it sets one key's colour
 in a single 64-byte transfer with no read-back, so a host can repaint individual keys
@@ -276,6 +289,10 @@ The macro area is a flat 4096-byte blob.
 | `[12, len, ...T(off)]` | read | 4096 bytes total, 56 per chunk, data at `resp[8..]` |
 | `[13, len, ...T(off), ...data]` | write | **59** data bytes per chunk |
 | `[15, 4]` | write | reset macro area |
+
+On the HCY-K006 with firmware 106, `[15, 4]` is acknowledged but the area reads back
+unchanged. Writing an empty area with `[13]` (a 64-byte index of `0xFF` followed by
+zeros) is what clears the slots there, so the driver sends both.
 
 ### 3.6 Miscellaneous
 
