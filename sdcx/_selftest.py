@@ -219,6 +219,30 @@ class TestKeymapPacking(unittest.TestCase):
         self.assertEqual(pad.transport.unacknowledged, [])
 
 
+class TestUnknownLayout(unittest.TestCase):
+    """A recognised USB ID with no transcribed layout must refuse, not guess."""
+
+    def _pad(self):
+        from .layouts import generic_layout
+
+        pad = _fake_pad()
+        pad.layout = generic_layout(0x7DFA, 0xDCFD)
+        return pad
+
+    def test_keymap_reset_says_the_layout_is_unknown(self):
+        pad = self._pad()
+        with self.assertRaises(SdcxError) as caught:
+            pad.reset_keymap()
+        self.assertIn("layout is not known", str(caught.exception))
+        self.assertEqual(pad.transport.written, [])
+
+    def test_single_key_writes_still_work(self):
+        pad = self._pad()
+        pad.set_key(2, "a")
+        pad.set_key_color(2, (1, 2, 3))
+        self.assertEqual(len(pad.transport.written), 2)
+
+
 class TestColourPacking(unittest.TestCase):
     def test_bulk_colour_chunking(self):
         pad = _fake_pad()

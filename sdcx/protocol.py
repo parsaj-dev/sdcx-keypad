@@ -713,6 +713,7 @@ class Keypad:
         including the colours and macros. So this reads the factory key table
         and writes it back over the layer, which touches nothing else.
         """
+        self._keymap_span()  # refuses a device whose layout is unknown
         defaults = {a.key_index: a for a in self.get_key_infos()}
         if not defaults:
             raise SdcxError("the device returned no factory key table to restore from")

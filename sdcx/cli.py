@@ -246,6 +246,14 @@ def cmd_key_color(args) -> int:
     with Keypad.open(path=args.device) as pad:
         rgb = parse_hex_color(args.color)
         if args.index == "all":
+            if not pad.layout.keys:
+                # Without a layout there is no list of keys to walk, and
+                # reporting success after writing nothing would be a lie.
+                raise SdcxError(
+                    "this device's key layout is not known to the driver, so 'all' "
+                    "has no list of keys to colour. Set keys one at a time by "
+                    "index instead, for example: sdcx key color 0 '#ff0000'"
+                )
             targets = {k.index: rgb for k in pad.layout.keys}
             pad.set_key_colors(targets)
         else:
