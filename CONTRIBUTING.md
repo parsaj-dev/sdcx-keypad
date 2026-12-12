@@ -33,7 +33,7 @@ mode. If you would rather install than run from a checkout, see
 | Fix or clarify documentation | Docs live in [`docs/`](docs) and in the top-level `.md` files. A typo fix or a clearer sentence is a welcome pull request on its own. |
 | Add a keycode name | Keycode tables live in `sdcx/keycodes.py`. If `sdcx keycodes` is missing one your keyboard layout needs, add it there. |
 | Report something that does not work | Open an issue describing what you ran and what happened. Exact error text is more useful than a paraphrase. |
-| Test an untested code path | `keymap set` and `macro set` have never been run against real hardware. Trying either on your device and reporting the result (worked, or the exact failure) is a real and valuable contribution, not just a formality. |
+| Test a code path on your device | `keymap set`, `keymap reset`, `macro set` and `macro reset` have only been run on the HCY-K006 with firmware 106. Trying them on another device or firmware and reporting the result (worked, or the exact failure) is a real and valuable contribution, not just a formality. |
 
 ## Adding a device layout
 

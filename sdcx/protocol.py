@@ -58,6 +58,22 @@ READ_CHUNK = 56
 MACRO_WRITE_CHUNK = 59
 
 
+_UNKNOWN_LAYOUT = (
+    "this device's key layout is not known to the driver, so its keys cannot be "
+    "addressed as a set. Check the model with: sdcx list"
+)
+
+
+def _bulk_length(sent: int, chunk_len: int, total: int) -> int:
+    """Wire byte 2 of a bulk keymap or colour chunk: data length plus three.
+
+    A full chunk states 59. Only a short final chunk states its own size.
+    """
+    if sent + chunk_len >= total and total % READ_CHUNK > 0:
+        return total % READ_CHUNK + 3
+    return READ_CHUNK + 3
+
+
 def u16le(value: int) -> list[int]:
     """The bundle's T() helper: 16-bit little-endian split, used for all offsets."""
     return [value & 0xFF, (value >> 8) & 0xFF]
@@ -439,6 +455,19 @@ class Keypad:
     def _request(self, payload: Iterable[int]) -> bytes:
         return self.transport.request([GROUP_CONFIG, *payload])
 
+    def _send_acked(self, payload: Iterable[int]) -> None:
+        """Write one chunk of a multi-chunk transfer and wait for its reply.
+
+        The firmware answers every write with an AA-prefixed acknowledgement
+        and is not ready for the next report until it has sent it. A second
+        chunk that arrives earlier replaces the first one part-way through:
+        on firmware 106 an unpaced macro write stored 37 bytes of 4096, and an
+        unpaced colour write lost the tail of its first chunk. The vendor app
+        never sees this because its command queue awaits each reply. Waiting
+        for the reply is therefore the pacing, and no fixed delay is needed.
+        """
+        self._request(payload)
+
     # -- device info -------------------------------------------------------
 
     def get_keyboard_config(self) -> KeyboardConfig:
@@ -512,56 +541,53 @@ class Keypad:
         """Write many key colours as bulk chunks.
 
         Colours are a flat 3-bytes-per-key table indexed by key_index, so a
-        sparse update still has to send the span it touches. Keys absent from
-        `colors` keep whatever the device already had.
+        sparse update still has to send the span it touches. Everything absent
+        from `colors` is written back as read, including indices in the span
+        that the layout does not name.
         """
         if not colors:
             return
-        existing = self.get_key_colors()
-        existing.update(colors)
-        highest = max(existing)
-        table = bytearray(3 * (highest + 1))
-        for index, (r, g, b) in existing.items():
+        highest = max([*colors, *(k.index for k in self.layout.keys)])
+        table = self._read_key_colors_raw((highest + 1) * 3)
+        for index, (r, g, b) in colors.items():
             table[3 * index : 3 * index + 3] = bytes((r, g, b))
 
         total = len(table)
-        sent = 0
-        chunk_index = 0
-        while sent < total:
-            chunk = table[sent : sent + 56]
-            header_len = 59
-            if sent + len(chunk) >= total and total % 56 > 0:
-                header_len = total % 56 + 3
-            self._send(
+        for chunk_index, sent in enumerate(range(0, total, READ_CHUNK)):
+            chunk = table[sent : sent + READ_CHUNK]
+            # [group, 18, len, off_lo, off_hi, 0, 0, 0, data...]: data starts at
+            # wire offset 8, the same place the single-key write puts it.
+            self._send_acked(
                 [
                     CMD_SET_KEY_RGB_BULK,
-                    header_len,
-                    *u16le(56 * chunk_index),
+                    _bulk_length(sent, len(chunk), total),
+                    *u16le(READ_CHUNK * chunk_index),
                     0,
                     0,
                     0,
                     *chunk,
                 ]
             )
-            sent += len(chunk)
-            chunk_index += 1
+
+    def _read_key_colors_raw(self, span: int) -> bytearray:
+        """The first `span` bytes of the colour table, as stored."""
+        data = bytearray()
+        offset = 0
+        while len(data) < span:
+            resp = self._request([CMD_GET_KEY_RGB, 58, *u16le(offset)])
+            data.extend(resp[8:64])
+            offset += READ_CHUNK
+        return data[:span]
 
     def get_key_colors(self) -> dict[int, tuple[int, int, int]]:
         """Read the per-key colour table for every addressable key."""
         keys = self.layout.keys
         if not keys:
             return {}
-        span = (max(k.index for k in keys) + 1) * 3
-        data = bytearray()
-        offset = 0
-        while len(data) < span:
-            resp = self._request([CMD_GET_KEY_RGB, 58, *u16le(offset)])
-            data.extend(resp[8:64])
-            offset += 56
+        data = self._read_key_colors_raw((max(k.index for k in keys) + 1) * 3)
         return {
             k.index: (data[3 * k.index], data[3 * k.index + 1], data[3 * k.index + 2])
             for k in keys
-            if 3 * k.index + 2 < len(data)
         }
 
     # -- keymap ------------------------------------------------------------
@@ -575,11 +601,19 @@ class Keypad:
         """
         keys = self.layout.keys
         if not keys:
-            raise SdcxError(
-                "this device's key layout is not known to the driver, so the keymap "
-                "cannot be addressed. Check the model with: sdcx list"
-            )
+            raise SdcxError(_UNKNOWN_LAYOUT)
         return (max(k.index for k in keys) + 1) * 4
+
+    def _read_keymap_raw(self, layer: int = 0) -> bytearray:
+        """The layer's key table up to the highest addressable index, as stored."""
+        span = self._keymap_span()
+        data = bytearray()
+        offset = 0
+        while len(data) < span:
+            resp = self._request([CMD_GET_KEYMAP, 58, *u16le(offset), 0, layer])
+            data.extend(resp[8:64])
+            offset += READ_CHUNK
+        return data[:span]
 
     def get_keymap(self, layer: int = 0) -> dict[int, KeyAssignment]:
         """Read what every addressable key is currently bound to.
@@ -589,17 +623,10 @@ class Keypad:
         those disagree. This follows key_index for both, which is what the
         single-key write command (and the per-key colour table) uses.
         """
-        span = self._keymap_span()
-        data = bytearray()
-        offset = 0
-        while len(data) < span:
-            resp = self._request([CMD_GET_KEYMAP, 58, *u16le(offset), 0, layer])
-            data.extend(resp[8:64])
-            offset += READ_CHUNK
+        data = self._read_keymap_raw(layer)
         return {
             k.index: KeyAssignment(k.index, *data[4 * k.index : 4 * k.index + 4])
             for k in self.layout.keys
-            if 4 * k.index + 3 < len(data)
         }
 
     def set_key(self, key_index: int, keycode: Keycode | str, layer: int = 0) -> KeyAssignment:
@@ -629,40 +656,37 @@ class Keypad:
         """Write several keys at once, as bulk chunks.
 
         The table is flat and addressed by key_index, so a sparse update still
-        has to send every byte up to the highest index it touches. Keys absent
-        from `assignments` keep what the device already had, which is why this
-        reads the current keymap first.
+        has to send every byte up to the highest index it touches. Everything
+        absent from `assignments` is written back as read, including indices in
+        the span that the layout does not name.
         """
         if not assignments:
             return
-        current = self.get_keymap(layer)
-        current.update(assignments)
-        table = bytearray(self._keymap_span())
-        for index, assignment in current.items():
+        table = self._read_keymap_raw(layer)
+        for index, assignment in assignments.items():
+            if 4 * index + 3 >= len(table):
+                raise SdcxError(f"key index {index} is beyond this device's key table")
             table[4 * index : 4 * index + 4] = bytes(assignment.wire)
 
         total = len(table)
-        sent = 0
-        chunk_index = 0
-        while sent < total:
+        for chunk_index, sent in enumerate(range(0, total, READ_CHUNK)):
             chunk = table[sent : sent + READ_CHUNK]
-            # Wire byte 1 is a length field the firmware reads as "data + 3".
-            # A full chunk is 59; only the short final chunk states its own size.
-            header_len = 59
-            if sent + len(chunk) >= total and total % READ_CHUNK > 0:
-                header_len = total % READ_CHUNK + 3
-            self._send(
+            # [group, 9, len, off_lo, off_hi, 0, layer, 0, data...]: data starts
+            # at wire offset 8, as in the single-key write. The vendor code fills
+            # a payload array that excludes the group byte, so its index 7 is
+            # wire offset 8. Starting one byte early shifts the whole table by a
+            # byte and rebinds every key to nonsense.
+            self._send_acked(
                 [
                     CMD_SET_KEYMAP_BULK,
-                    header_len,
+                    _bulk_length(sent, len(chunk), total),
                     *u16le(READ_CHUNK * chunk_index),
                     0,
                     layer,
+                    0,
                     *chunk,
                 ]
             )
-            sent += len(chunk)
-            chunk_index += 1
 
     def get_key_infos(self) -> list[KeyAssignment]:
         """Read the firmware's own key table: what each key does as shipped.
@@ -721,7 +745,7 @@ class Keypad:
             )
         for offset in range(0, len(blob), MACRO_WRITE_CHUNK):
             chunk = blob[offset : offset + MACRO_WRITE_CHUNK]
-            self._send([CMD_SET_MACRO, len(chunk), *u16le(offset), *chunk])
+            self._send_acked([CMD_SET_MACRO, len(chunk), *u16le(offset), *chunk])
 
     def get_macros(self) -> list[Macro]:
         return decode_macros(self.get_macro_data())
@@ -739,7 +763,14 @@ class Keypad:
         self._send([CMD_SET_SLEEP, 2, 0, 0, *u16le(seconds)])
 
     def reset_macros(self) -> None:
-        self._send([CMD_RESET, RESET_MACROS])
+        """Clear every macro slot.
+
+        `[15, 4]` is the vendor's reset command, but on firmware 106 the macro
+        area reads back unchanged after it. So the command is followed by an
+        explicit empty area, which is what actually clears the slots there.
+        """
+        self._send_acked([CMD_RESET, RESET_MACROS])
+        self.set_macro_data(encode_macros([]))
 
     def restore_factory_settings(self, confirm: bool = False) -> None:
         """Discards the keymap, macros and colours. Requires confirm=True."""
