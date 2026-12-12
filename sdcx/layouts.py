@@ -6,9 +6,12 @@ which modes exist and which key indices are addressable, are transcribed here
 so the package has no runtime dependency on the vendor's site.
 
 devices.json, shipped inside this package, holds the full 196-ID list the
-vendor bundle accepts. Only devices with an entry in LAYOUTS below have a verified key map;
-everything else falls back to a generic profile that still supports the global
-lighting commands, which are identical across the family.
+vendor bundle accepts. Only devices with an entry in LAYOUTS below have a key
+map, and only those marked verified have had it checked on hardware. Everything
+else falls back to a generic profile that still supports the global lighting
+commands. Those commands are identical across the family, but the mode numbers
+are not: the fallback assumes the K006's six modes, which is wrong for devices
+whose JSON declares a longer list.
 """
 
 from __future__ import annotations
@@ -81,6 +84,16 @@ class Layout:
 
     def key_by_index(self, index: int) -> Key | None:
         return next((k for k in self.keys if k.index == index), None)
+
+
+    @property
+    def custom_mode(self) -> int | None:
+        """The mode value that hands per-key colour to the host, if any.
+
+        It is 5 on the K006 but not across the family: the vendor JSON for
+        36ae:246f puts it at 12. Every per-device JSON names it "custom".
+        """
+        return next((m.value for m in self.modes if m.name_zh == "custom"), None)
 
 
 # Modes as declared in 0816_246f.json. The booleans mirror the vendor's own
@@ -170,9 +183,86 @@ _K007 = Layout(
     ),
 )
 
+# 36ae:246f, reported in issue #4. USB strings "G-LRA" / "k6_n1"; the case is
+# marked HCY-K006 and the pad looks like the 0816:246f one, but the electronics
+# differ: MCU 9520, a 4x7 matrix, thirteen light modes and other key indices.
+#
+# Transcribed from 36ae_246f.json and not yet run on the hardware, so it stays
+# unverified. In particular the knob direction is an inference: on the K006 the
+# action drawn at the larger x is clockwise, and the same rule is applied here.
+# The JSON captions index 5 "Vol+", but its captions were backwards on the K006.
+_K6N1 = Layout(
+    model="G-LRA k6_n1",
+    vendor_id=0x36AE,
+    product_id=0x246F,
+    matrix_rows=4,
+    matrix_cols=7,
+    mcu_type="9520",
+    verified=False,
+    modes=(
+        LightMode(0, "Off", "关闭"),
+        LightMode(1, "Steady", "常亮", brightness=True, color=True, palette=True),
+        LightMode(2, "Breath", "呼吸", brightness=True, speed=True, color=True, palette=True),
+        LightMode(3, "Spectrum", "光谱", brightness=True, speed=True, palette=True),
+        LightMode(4, "Flow horizontal", "左右流光", brightness=True, speed=True, color=True, palette=True),
+        LightMode(5, "Flow vertical", "上下流光", brightness=True, speed=True, color=True, palette=True),
+        LightMode(6, "Raindrop", "雨滴", brightness=True, speed=True, color=True, palette=True),
+        LightMode(7, "Meteor", "流星", brightness=True, speed=True, color=True, palette=True),
+        LightMode(8, "Starry", "满天星", brightness=True, speed=True, palette=True),
+        LightMode(9, "Ripple lit", "涟漪常亮", brightness=True, speed=True, palette=True),
+        LightMode(10, "Ripple dark", "涟漪熄灭", brightness=True, speed=True, palette=True),
+        LightMode(11, "Press-lit", "按亮", brightness=True, speed=True, color=True, palette=True),
+        LightMode(12, "Custom", "custom", brightness=True, palette=True),
+    ),
+    keys=(
+        # Two visual rows of three: indices 0-2 at y=1.05, 7-9 at y=3.1.
+        Key(0, "Key 1", 0, 0),
+        Key(1, "Key 2", 0, 1),
+        Key(2, "Key 3", 0, 2),
+        Key(7, "Key 4", 1, 0),
+        Key(8, "Key 5", 1, 1),
+        Key(9, "Key 6", 1, 2),
+        Key(6, "Knob CW", 0, 3, kind="knob"),
+        Key(4, "Knob press", 1, 3, kind="knob"),
+        Key(5, "Knob CCW", 2, 3, kind="knob"),
+    ),
+)
+
+# 7dfa:dcfd, reported in issue #6. USB strings "SDCXinnovation" / "SD-K4", case
+# marked HCY-004: four keys in a row, no knob. The reporter confirmed on the
+# hardware that colour indices 0-3 run left to right and that index 0 remaps.
+# The mode list is transcribed from 7dfa_dcfd.json and has not been checked
+# against the device, so the layout stays unverified until a report is run
+# with it in place.
+_SD_K4 = Layout(
+    model="SD-K4",
+    vendor_id=0x7DFA,
+    product_id=0xDCFD,
+    matrix_rows=1,
+    matrix_cols=8,
+    mcu_type="9800",
+    verified=False,
+    modes=(
+        LightMode(0, "Off", "关闭"),
+        LightMode(1, "Steady", "常亮", brightness=True, color=True, palette=True),
+        LightMode(2, "Breath", "呼吸", brightness=True, speed=True, color=True, palette=True),
+        LightMode(3, "Press-lit", "按亮", brightness=True, speed=True, color=True, palette=True),
+        LightMode(4, "Gradient", "幻彩渐变", brightness=True, speed=True, color=True, palette=True),
+        LightMode(5, "Custom", "custom", brightness=True, palette=True),
+    ),
+    keys=(
+        Key(0, "Key 1", 0, 0),
+        Key(1, "Key 2", 0, 1),
+        Key(2, "Key 3", 0, 2),
+        Key(3, "Key 4", 0, 3),
+    ),
+)
+
 LAYOUTS: dict[tuple[int, int], Layout] = {
     (_K006.vendor_id, _K006.product_id): _K006,
     (_K007.vendor_id, _K007.product_id): _K007,
+    (_K6N1.vendor_id, _K6N1.product_id): _K6N1,
+    (_SD_K4.vendor_id, _SD_K4.product_id): _SD_K4,
 }
 
 

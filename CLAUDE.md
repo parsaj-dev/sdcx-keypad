@@ -41,7 +41,7 @@ what a thing does and what it costs.
 ## Tests
 
 ```sh
-python3 -m sdcx._selftest        # 34 tests, no hardware required
+python3 -m sdcx._selftest        # 37 tests, no hardware required
 ```
 
 Everything that can be tested without the device is tested without the device: byte packing,
