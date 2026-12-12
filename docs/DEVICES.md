@@ -38,6 +38,25 @@ recognised and expected to work, but untested.
 
 ---
 
+## Transcribed layouts awaiting a hardware report
+
+These have a key map and a mode list taken from the vendor's per-device JSON, so `sdcx keys`,
+`keymap get` and the host effects address them, but nobody has yet run `sdcx report` on the
+hardware with the layout in place. `sdcx list` still marks them `(layout unverified)`.
+
+| model | USB ID | strings | hardware | open question |
+|---|---|---|---|---|
+| G-LRA k6_n1 | `36ae:246f` | product `k6_n1`, manufacturer `G-LRA`, MCU `9520` | 6 keys plus a clickable rotary encoder. Case marked HCY-K006, but not the same electronics as `0816:246f`. | Knob direction, and whether the thirteen modes match. Issue #4. |
+| SD-K4 | `7dfa:dcfd` | product `SD-K4`, manufacturer `SDCXinnovation`, MCU `9800` | 4 keys in a row, no knob. Case marked HCY-004. | Key indices 0 to 3 are confirmed by the reporter; the mode list is not. Issue #6. |
+
+The first of these is why the generic fallback's mode names should be treated with care. The
+lighting commands are the same across the family, but the mode numbers are not: `36ae:246f`
+declares thirteen modes and puts Custom at 12, where the K006 has six and puts it at 5. On a
+device with no layout, `sdcx light mode <number>` sends the number as given, and the names
+`sdcx modes` prints are the K006's.
+
+---
+
 ## Reporting a device
 
 If a keypad works, or is recognised but the keys are wrong, or is not recognised at all, open an

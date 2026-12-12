@@ -226,7 +226,7 @@ class TestUnknownLayout(unittest.TestCase):
         from .layouts import generic_layout
 
         pad = _fake_pad()
-        pad.layout = generic_layout(0x7DFA, 0xDCFD)
+        pad.layout = generic_layout(0x36AE, 0xFEAD)
         return pad
 
     def test_keymap_reset_says_the_layout_is_unknown(self):
@@ -241,6 +241,39 @@ class TestUnknownLayout(unittest.TestCase):
         pad.set_key(2, "a")
         pad.set_key_color(2, (1, 2, 3))
         self.assertEqual(len(pad.transport.written), 2)
+
+
+class TestLayouts(unittest.TestCase):
+    def test_every_layout_is_internally_consistent(self):
+        from .layouts import LAYOUTS, is_supported
+
+        for (vid, pid), layout in LAYOUTS.items():
+            with self.subTest(model=layout.model):
+                self.assertEqual((layout.vendor_id, layout.product_id), (vid, pid))
+                self.assertTrue(is_supported(vid, pid))
+                indices = [k.index for k in layout.keys]
+                self.assertEqual(len(indices), len(set(indices)))
+                positions = [(k.row, k.col) for k in layout.keys]
+                self.assertEqual(len(positions), len(set(positions)))
+                values = [m.value for m in layout.modes]
+                self.assertEqual(values, list(range(len(values))))
+                self.assertIsNotNone(layout.custom_mode)
+
+    def test_custom_mode_is_per_device(self):
+        from .layouts import get_layout
+
+        self.assertEqual(get_layout(0x0816, 0x246F).custom_mode, 5)
+        self.assertEqual(get_layout(0x36AE, 0x246F).custom_mode, 12)
+
+    def test_verified_layouts_are_the_ones_with_a_hardware_report(self):
+        # A layout is verified by a report run on the hardware with the layout
+        # in place, never by transcription. Changing this list needs that report.
+        from .layouts import LAYOUTS
+
+        self.assertEqual(
+            [layout.model for layout in LAYOUTS.values() if layout.verified],
+            ["HCY-K006", "SD014-K007"],
+        )
 
 
 class TestColourPacking(unittest.TestCase):

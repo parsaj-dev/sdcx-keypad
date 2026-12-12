@@ -965,7 +965,8 @@ def _render_loop(
 
         previous_light = pad.get_light() if getattr(args, "restore", False) else None
         try:
-            pad.set_light_mode(CUSTOM_MODE)
+            custom = pad.layout.custom_mode
+            pad.set_light_mode(CUSTOM_MODE if custom is None else custom)
             start = time.monotonic()
             # Only the keys that actually changed are written. For a mostly
             # static frame (cpu at idle, a slow chase, gradient after its first
