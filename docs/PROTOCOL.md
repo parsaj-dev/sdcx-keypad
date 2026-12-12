@@ -8,6 +8,8 @@ Reference copies of the decisive source are kept alongside this document:
 
 - `reference-classS.js`: the device API class, all 32 methods, as shipped (minified).
 - `reference-layout-0816_246f.js`: the per-device layout/capability JSON for the HCY-K006.
+- `reference-layout-0816_2473.js`, `reference-layout-36ae_246f.js`,
+  `reference-layout-7dfa_dcfd.js`: the same for the other devices with a layout.
 
 Verified against: **HCY-K006**, USB `0816:246f`, product string `SIDE-KEYBOARD`,
 manufacturer `SDINNOVATION`, MCU type `951`.
@@ -359,4 +361,5 @@ The protocol is shared across all of them; what differs per device is the layout
 (key count, indices, which light modes the firmware implements). The full ID list as
 extracted is in `../sdcx/devices.json`.
 
-Only `0816:246f` has been tested on hardware. Other IDs should work but are unverified.
+Only `0816:246f` (HCY-K006) and `0816:2473` (SD014-K007) have been tested on hardware.
+Other IDs should work but are unverified; see `DEVICES.md` for the current list.
