@@ -6,8 +6,8 @@ JavaScript bundle and shipped inside the package as [`sdcx/devices.json`](../sdc
 Every one of them is a HID device on usage page `0xFF00` / usage `0x02`, the vendor configuration
 interface this driver talks to.
 
-These keypads are sold unbranded, under dozens of shop names, on AliExpress, Amazon, Temu and
-elsewhere. The silicon and the protocol are shared; what differs between them is the key layout
+These devices, mostly small keypads and some full keyboards, are sold unbranded, under dozens of
+shop names, on AliExpress, Amazon, Temu and elsewhere. The silicon and the protocol are shared; what differs between them is the key layout
 and which lighting modes the firmware implements.
 
 ---

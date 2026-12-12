@@ -4,7 +4,8 @@ Most contributions here take two minutes and need nothing but the keypad already
 on the desk. You do not need to know the USB protocol, read the firmware, or set
 anything up: there are 196 recognised USB IDs and two that have been
 verified against real hardware, so a short report from anyone else's keypad is
-genuinely useful. Pick whatever below matches the time you have.
+genuinely useful. Reports are welcome from any device on this protocol, full
+keyboards included. Pick whatever below matches the time you have.
 
 ## Report your keypad (two minutes, no setup)
 

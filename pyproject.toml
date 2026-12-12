@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "sdcx-keypad"
 version = "0.1.0"
-description = "Linux driver and CLI for SDCX / SDINNOVATION USB macropads (HCY-K006 and family)"
+description = "Linux driver and CLI for USB macropads and keyboards on the SDCX / SDINNOVATION protocol"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
@@ -37,7 +37,7 @@ sdcx = "sdcx.cli:main"
 Homepage = "https://github.com/parsaj-dev/sdcx-keypad"
 Source = "https://github.com/parsaj-dev/sdcx-keypad"
 Issues = "https://github.com/parsaj-dev/sdcx-keypad/issues"
-Protocol = "https://github.com/parsaj-dev/sdcx-keypad/blob/main/docs/PROTOCOL.md"
+Protocol = "https://github.com/parsaj-dev/sdcx-keypad/blob/master/docs/PROTOCOL.md"
 
 [tool.setuptools]
 packages = ["sdcx"]

@@ -2,7 +2,7 @@
 
 # sdcx-keypad
 
-Linux driver and CLI for SDCX / SDINNOVATION programmable macro keypads.
+Linux driver and CLI for macro keypads and keyboards on the SDCX / SDINNOVATION protocol.
 
 ![License](https://img.shields.io/badge/license-MIT-blue?style=for-the-badge)
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue?style=for-the-badge)
@@ -11,12 +11,15 @@ Linux driver and CLI for SDCX / SDINNOVATION programmable macro keypads.
 
 </div>
 
-`sdcx` is a command-line driver for the family of six-key macro keypads with a rotary encoder
-sold under the SDCX / SDINNOVATION protocol, often unbranded, on AliExpress, Amazon, and similar
-marketplaces. These devices ship with a Windows-only configurator or a web-based one, with no
-Linux support. `sdcx` talks to the keypad's vendor HID interface directly: it turns the lighting
-off permanently, changes modes and colours, remaps keys and macros, and drives per-key colour
-from the host. It is written in the Python standard library, with no runtime dependencies.
+`sdcx` is a command-line driver for USB devices that speak the SDCX / SDINNOVATION
+configuration protocol. Most are small macro keypads, with or without a rotary encoder, and some
+full keyboards use the same firmware. They are sold, often unbranded, on AliExpress, Amazon, and
+similar marketplaces, with a Windows-only or web-based configurator and no Linux support. `sdcx`
+talks to the device's vendor HID interface directly: it turns the lighting off permanently,
+changes modes and colours, remaps keys and macros, and drives per-key colour from the host. The
+protocol is the same on every device. What differs is the layout, and the layouts verified on
+real hardware are listed in [`docs/DEVICES.md`](docs/DEVICES.md). It is written in the Python
+standard library, with no runtime dependencies.
 
 ```bash
 sdcx light off
@@ -29,13 +32,12 @@ and rebooting; the keys keep working and only the LEDs go dark.
 
 ## Contents
 
-- [Does this work with my keypad?](#does-this-work-with-my-keypad)
+- [Does this work with my device?](#does-this-work-with-my-device)
 - [Install](#install)
 - [Permissions](#permissions)
 - [Quick start](#quick-start)
 - [Command reference](#command-reference)
 - [Key layout: HCY-K006](#key-layout-hcy-k006)
-- [Keymaps and macros](#keymaps-and-macros)
 - [Live effects](#live-effects)
 - [Light modes (HCY-K006)](#light-modes-hcy-k006)
 - [How it works](#how-it-works)
@@ -46,7 +48,7 @@ and rebooting; the keys keep working and only the LEDs go dark.
 
 ---
 
-## Does this work with my keypad?
+## Does this work with my device?
 
 Check the USB ID with `lsusb`:
 
@@ -62,8 +64,9 @@ sdcx list
 # /dev/hidraw4  0816:246f  HCY-K006
 ```
 
-If `sdcx list` prints a device, it is supported. If it prints nothing while a keypad is plugged
-in, the USB ID may not be in the recognised list yet; see
+If `sdcx list` prints a device, it is recognised, and the line says whether its layout is
+verified. If it prints nothing while a device is plugged in, the USB ID may not be in the
+recognised list yet; see
 [reporting a device](docs/DEVICES.md#reporting-a-device).
 
 Support falls into two tiers:
@@ -77,6 +80,10 @@ Support falls into two tiers:
   **generic fallback**: global lighting (off, mode, brightness, speed, colour) works, because it
   is identical across the family, but per-key operations report that the layout is unknown
   rather than guessing at key indices. `sdcx list` marks these `(layout unverified)`.
+
+Keyboards on this protocol are recognised the same way as pads. None has a verified layout yet,
+and the live effects are designed around a handful of keys, so on a keyboard expect the global
+lighting commands and nothing more until someone sends a report from one.
 
 Indicators that a device belongs to this family: a vendor-defined HID interface on usage page
 `0xFF00`, a configurator that is a website rather than a native app, or packaging naming SDCX,
@@ -358,7 +365,9 @@ is useful. See [CONTRIBUTING.md](CONTRIBUTING.md).
 ## Key layout: HCY-K006
 
 Six switches in two rows of three, plus a clickable rotary encoder. Index `17` is the encoder
-turned clockwise, `18` is counter-clockwise, `16` is the encoder press.
+turned clockwise, `18` is counter-clockwise, `16` is the encoder press. Each switch has an LED.
+The encoder has none: its three indices exist in the colour table, but writing to them lights
+nothing.
 
 ```text
    ┌───────┐   ┌───────┐   ┌───────┐        ┌─────────┐
@@ -391,7 +400,7 @@ sdcx effect chase --duration 10
 
 The runner switches the device into Custom mode automatically and writes only the keys whose
 colour changed since the last frame, so a mostly-static frame costs one or two transfers instead
-of nine. `Ctrl-C` and `SIGTERM` both stop it cleanly.
+of one per key. `Ctrl-C` and `SIGTERM` both stop it cleanly.
 
 | effect | description |
 |---|---|
@@ -528,9 +537,12 @@ grid, so the rings look right despite the sparse key indices.
 | `--speed` | `1.0` | `0.05`-`20.0` | animation rate multiplier |
 | `--intensity` | `1.0` | `0.0`-`1.0` | overall brightness ceiling |
 
-**`cpu`**: a bar across all nine LEDs showing CPU busy time, measured as the delta between
-frames, since `/proc/stat` counters are cumulative since boot and a single sample would only give
-the average since boot. `--smoothing` controls how twitchy it is.
+**`cpu`**: a bar across nine colour entries (six keys and the three encoder indices) showing CPU
+busy time. On the HCY-K006 the encoder has no LEDs, so only the six key segments are visible;
+restricting the bar to lit keys is tracked in
+[#5](https://github.com/parsaj-dev/sdcx-keypad/issues/5). The load is measured as the delta
+between frames, since `/proc/stat` counters are cumulative since boot and a single sample would
+only give the average since boot. `--smoothing` controls how twitchy it is.
 
 | flag | default | range | meaning |
 |---|---|---|---|
@@ -568,8 +580,10 @@ name, not by number, since hwmon numbering shuffles between boots.
 
 **`clock`**: a binary clock. The six switches are one 6-bit number, most significant bit at
 top-left, reading left to right along the top row then the bottom row; six bits covers 0 to 63,
-which fits every hour, minute and second value. The knob LEDs indicate which field is showing:
-one lit means hour, two means minute, three means second. `--field cycle` steps through all three
+which fits every hour, minute and second value. The encoder entries indicate which field is
+showing: one lit means hour, two means minute, three means second. The HCY-K006 encoder has no
+LEDs, so the indicator is not visible there
+([#5](https://github.com/parsaj-dev/sdcx-keypad/issues/5)). `--field cycle` steps through all three
 every `--dwell` seconds; `--field minute` pins it to one field.
 
 | flag | default | range | meaning |
@@ -667,8 +681,9 @@ plugged into the local machine.
 
 ## Contributing
 
-New devices, transcribed key layouts, and bug reports are welcome, especially a report of the
-form "this works on my pad, here is the `lsusb` line." See [CONTRIBUTING.md](CONTRIBUTING.md),
+New devices, transcribed key layouts, and bug reports are welcome, from pads and from full
+keyboards on this protocol. The most useful contribution is the output of `sdcx report` from a
+device that is not yet verified. See [CONTRIBUTING.md](CONTRIBUTING.md),
 and use the [new device report](.github/ISSUE_TEMPLATE/new-device.md) template.
 
 ---

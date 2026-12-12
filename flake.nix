@@ -1,5 +1,5 @@
 {
-  description = "Linux driver and CLI for SDCX / SDINNOVATION USB macropads";
+  description = "Linux driver and CLI for USB macropads and keyboards on the SDCX / SDINNOVATION protocol";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
@@ -35,11 +35,11 @@
           build-system = [ pkgs.python3Packages.setuptools ];
           dependencies = [ ]; # deliberate: standard library only
 
-          # There is no test suite yet, and the only meaningful check needs hardware.
+          # The self-test suite (python3 -m sdcx._selftest) is run by hand, not by the build.
           doCheck = false;
 
           meta = with pkgs.lib; {
-            description = "Linux driver and CLI for SDCX / SDINNOVATION USB macropads";
+            description = "Linux driver and CLI for USB macropads and keyboards on the SDCX / SDINNOVATION protocol";
             homepage = "https://github.com/parsaj-dev/sdcx-keypad";
             license = licenses.mit;
             platforms = platforms.linux;
