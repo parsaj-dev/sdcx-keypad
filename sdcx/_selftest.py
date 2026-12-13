@@ -275,6 +275,13 @@ class TestLayouts(unittest.TestCase):
             ["HCY-K006", "SD014-K007"],
         )
 
+    def test_light_colour_survives_a_read_write_cycle(self):
+        from .protocol import LightConfig
+
+        for byte in range(255):
+            first = LightConfig.from_wire(bytes([byte] * 11))
+            again = LightConfig.from_wire(bytes(first.to_wire()))
+            self.assertEqual((again.h, again.s, again.v), (first.h, first.s, first.v))
 
 class TestColourPacking(unittest.TestCase):
     def test_bulk_colour_chunking(self):
