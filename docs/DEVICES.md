@@ -32,8 +32,9 @@ that might mean something else on a given device.
 |---|---|---|---|
 | **HCY-K006** | `0816:246f` | product `SIDE-KEYBOARD`, manufacturer `SDINNOVATION`, MCU `951` | 6 keys plus a clickable rotary encoder. Sold by Shenzhen HCY (szhcykb.com). |
 | **SD014-K007** | `0816:2473` | product `SIDE-KEYBOARD`, manufacturer `SDINNOVATION`, MCU `951` | 12 keys plus two clickable rotary encoders. PCB marking `SD014_K007_12Key_RGB_V1.0`. |
+| **SD-K4** | `7dfa:dcfd` | product `SD-K4`, manufacturer `SDCXinnovation`, MCU `9800` | 4 keys in a row, no knob. Case marked HCY-004. Issue #6. |
 
-Two of the 196 recognised IDs have been run against real hardware. Everything else below is
+Three of the 196 recognised IDs have been run against real hardware. Everything else below is
 recognised and expected to work, but untested.
 
 ---
@@ -47,9 +48,8 @@ hardware with the layout in place. `sdcx list` still marks them `(layout unverif
 | model | USB ID | strings | hardware | open question |
 |---|---|---|---|---|
 | G-LRA k6_n1 | `36ae:246f` | product `k6_n1`, manufacturer `G-LRA`, MCU `9520` | 6 keys plus a clickable rotary encoder. Case marked HCY-K006, but not the same electronics as `0816:246f`. | Knob direction, and whether the thirteen modes match. Issue #4. |
-| SD-K4 | `7dfa:dcfd` | product `SD-K4`, manufacturer `SDCXinnovation`, MCU `9800` | 4 keys in a row, no knob. Case marked HCY-004. | Key indices 0 to 3 are confirmed by the reporter; the mode list is not. Issue #6. |
 
-The first of these is why the generic fallback's mode names should be treated with care. The
+This entry is why the generic fallback's mode names should be treated with care. The
 lighting commands are the same across the family, but the mode numbers are not: `36ae:246f`
 declares thirteen modes and puts Custom at 12, where the K006 has six and puts it at 5. On a
 device with no layout, `sdcx light mode <number>` sends the number as given, and the names

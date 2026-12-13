@@ -229,11 +229,9 @@ _K6N1 = Layout(
 )
 
 # 7dfa:dcfd, reported in issue #6. USB strings "SDCXinnovation" / "SD-K4", case
-# marked HCY-004: four keys in a row, no knob. The reporter confirmed on the
-# hardware that colour indices 0-3 run left to right and that index 0 remaps.
-# The mode list is transcribed from 7dfa_dcfd.json and has not been checked
-# against the device, so the layout stays unverified until a report is run
-# with it in place.
+# marked HCY-004: four keys in a row, no knob. Verified from the reporter's
+# 'sdcx report' with this layout in place: colour indices 0-3 run left to
+# right, all four keys remap, and all six modes behave as named.
 _SD_K4 = Layout(
     model="SD-K4",
     vendor_id=0x7DFA,
@@ -241,7 +239,7 @@ _SD_K4 = Layout(
     matrix_rows=1,
     matrix_cols=8,
     mcu_type="9800",
-    verified=False,
+    verified=True,
     modes=(
         LightMode(0, "Off", "关闭"),
         LightMode(1, "Steady", "常亮", brightness=True, color=True, palette=True),
