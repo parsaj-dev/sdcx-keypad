@@ -16,7 +16,7 @@ from .device import (
 from .layouts import Layout, LightMode, get_layout, is_supported
 from .protocol import Keypad, KeyboardConfig, LightConfig, parse_hex_color
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 __all__ = [
     "DeviceInfo", "DeviceNotFound", "PermissionDenied", "SdcxError", "Transport",
     "enumerate_devices", "Layout", "LightMode", "get_layout", "is_supported",
