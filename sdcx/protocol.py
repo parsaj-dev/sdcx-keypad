@@ -117,9 +117,9 @@ class LightConfig:
             direction=payload[5],
             color=payload[6],
             single_color_index=payload[7],
-            h=payload[8] * 360 // 255,
-            s=payload[9] * 100 // 255,
-            v=payload[10] * 100 // 255,
+            h=round(payload[8] * 360 / 255),
+            s=round(payload[9] * 100 / 255),
+            v=round(payload[10] * 100 / 255),
         )
 
     def to_wire(self) -> list[int]:
@@ -132,9 +132,9 @@ class LightConfig:
             self.direction,
             self.color,
             0,
-            clamp(self.h, 0, 359) * 255 // 360,
-            clamp(self.s, 0, 100) * 255 // 100,
-            clamp(self.v, 0, 100) * 255 // 100,
+            round(clamp(self.h, 0, 359) * 255 / 360),
+            round(clamp(self.s, 0, 100) * 255 / 100),
+            round(clamp(self.v, 0, 100) * 255 / 100),
         ]
         # Firmware quirk: writing mode 0 with the colour flag set does not
         # reliably extinguish the LEDs. The vendor app forces it to 0 too.
