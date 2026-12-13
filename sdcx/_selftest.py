@@ -272,7 +272,7 @@ class TestLayouts(unittest.TestCase):
 
         self.assertEqual(
             [layout.model for layout in LAYOUTS.values() if layout.verified],
-            ["HCY-K006", "SD014-K007"],
+            ["HCY-K006", "SD014-K007", "SD-K4"],
         )
 
     def test_light_colour_survives_a_read_write_cycle(self):
@@ -282,6 +282,7 @@ class TestLayouts(unittest.TestCase):
             first = LightConfig.from_wire(bytes([byte] * 11))
             again = LightConfig.from_wire(bytes(first.to_wire()))
             self.assertEqual((again.h, again.s, again.v), (first.h, first.s, first.v))
+
 
 class TestColourPacking(unittest.TestCase):
     def test_bulk_colour_chunking(self):
