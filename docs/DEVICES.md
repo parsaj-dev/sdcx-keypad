@@ -58,6 +58,20 @@ device with no layout, `sdcx light mode <number>` sends the number as given, and
 
 ---
 
+## Keyboards
+
+Full keyboards on this protocol are recognised and take the global lighting commands. None has
+a layout here.
+
+| model | USB ID | strings | hardware | finding |
+|---|---|---|---|---|
+| Titorion TM-002 | `36ae:fead` | product `Gaming Keyboard`, MCU `9520` | 60% keyboard, 5x15 matrix. | Reported from the vendor's web app on Windows, not run with `sdcx`. Global lighting works. Per-key colours are stored and read back, but the custom light mode (`0x14`) does not turn on: the firmware acknowledges it and stays off. The vendor's app sends the same sequence with the same result, so this looks like a firmware limit and not a missing host command. Issue #7. |
+
+The firmware side of that finding was read with [`tools/dis9520.py`](../tools/dis9520.py); see
+[`FIRMWARE-9520.md`](FIRMWARE-9520.md).
+
+---
+
 ## Reporting a device
 
 If a keypad works, or is recognised but the keys are wrong, or is not recognised at all, open an
