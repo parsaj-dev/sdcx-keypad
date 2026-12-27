@@ -215,17 +215,21 @@ Every command also accepts `--json`, for use from scripts and panels.
 
 ## Command reference
 
-Two flags are global and precede the subcommand:
+These flags are global and precede the subcommand:
 
 | flag | meaning |
 |---|---|
 | `--json` | print a single JSON object on stdout, including on failure, with a non-zero exit code |
 | `--device PATH` | use a specific hidraw node; default is the first keypad found |
+| `--version` | print the installed version and exit; no subcommand or device needed |
 
 ```bash
 sdcx --json light get
 sdcx --device /dev/hidraw4 light off
 ```
+
+`sdcx light` without a subcommand is `sdcx light get`. `sdcx key`, `sdcx keymap` and `sdcx macro`
+without one print their own help on stderr and exit with status 2.
 
 ### Discovery and inspection
 
@@ -285,14 +289,18 @@ indices for the connected device.
 ```bash
 sdcx keymap get                       # show each key's current binding
 sdcx keymap get --layer 1             # a specific layer
-sdcx keymap set 0 ctrl+c              # rebind key 0 to Ctrl+C
-sdcx keymap set 1 macro:3             # bind key 1 to macro slot 3
+sdcx keymap set 0 ctrl+c              # rebind index 0 to Ctrl+C
+sdcx keymap set 1 macro:3             # bind index 1 to macro slot 3
 sdcx keymap reset                     # restore the firmware's own key table
 ```
 
 `keymap set` accepts a keycode name, a `+`-joined combination such as `ctrl+shift+a`, or
 `macro:N` to bind a key to a stored macro slot. `keymap get`, `keymap set`, and `keymap reset` all
 accept `--layer LAYER` to target a specific layer.
+
+The first argument of `keymap set` is the index that `sdcx keys` prints, not the label: on the
+HCY-K006, index `0` is labelled "Key 1". The confirmation names the index as well, for example
+`Index 4 is now kp_7.`
 
 ### Keycodes
 
@@ -357,7 +365,7 @@ sudo sdcx install-udev-rule     # write /etc/udev/rules.d/70-sdcx-keypad.rules
 
 ```bash
 sdcx report                     # markdown block, ready to paste into an issue
-sdcx report --json              # the same data as JSON
+sdcx --json report              # the same data as JSON
 ```
 
 `report` reads the device and writes nothing to it. It collects the USB descriptor
@@ -703,7 +711,8 @@ on their own hardware and sent the result.
 - [@kittyconf](https://github.com/kittyconf): the SD014-K007 layout.
 - [@rebootless](https://github.com/rebootless): the SD-K4 report and the colour rounding fix.
 - [@Orsettob](https://github.com/Orsettob): the K009 layout.
-- [@b8mr8m](https://github.com/b8mr8m): the macro write bugs on firmware 106, found and diagnosed.
+- [@b8mr8m](https://github.com/b8mr8m): the macro write bugs on firmware 106, found and diagnosed,
+  and the command-line changes in 0.1.4.
 - [@gergelypolonkai](https://github.com/gergelypolonkai): the G-LRA k6_n1 report.
 - [@manojLuffy](https://github.com/manojLuffy): the layer number in `sdcx info`.
 - [@Navinkumar2001](https://github.com/Navinkumar2001): effects kept to the keys that have LEDs.

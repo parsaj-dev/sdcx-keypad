@@ -28,7 +28,7 @@
       packages = forAllSystems (pkgs: rec {
         sdcx-keypad = pkgs.python3Packages.buildPythonApplication {
           pname = "sdcx-keypad";
-          version = "0.1.3";
+          version = "0.1.4";
           src = ./.;
 
           pyproject = true;
