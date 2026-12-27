@@ -1,0 +1,63 @@
+# Runs on every pull request and on pushes to master. Nothing here needs a
+# device: the self-test suite and the tool tests work on made-up bytes.
+name: tests
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Self-test
+        run: python -m sdcx._selftest
+      - name: Tool tests
+        run: python tools/test_dis9520.py
+
+  # The same build the publish workflow does on a tag, so a packaging mistake
+  # shows up on the pull request and not at release time.
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Build sdist and wheel
+        run: |
+          python -m pip install build
+          python -m build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+
+  install:
+    needs: package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - name: Install the wheel and run it
+        run: |
+          python -m pip install dist/*.whl
+          sdcx --help
+          python -m sdcx._selftest
