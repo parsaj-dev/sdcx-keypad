@@ -318,7 +318,7 @@ def cmd_keymap_set(args) -> int:
         _emit(
             {"ok": True, "layer": args.layer, "key": assignment.to_dict()},
             args.json,
-            f"Key {args.index} is now {assignment.name}.",
+            f"Index {args.index} is now {assignment.name}.",
         )
     return 0
 
@@ -669,11 +669,30 @@ def cmd_effect(args) -> int:
 # -- parser ----------------------------------------------------------------
 
 
+def _group(sub, name: str, dest: str, help: str):
+    """A command that only groups subcommands. Run bare, it prints its own help.
+
+    That is a usage error like any other, so the help goes to stderr and the exit status
+    stays 2, as it was when argparse reported the missing subcommand by its internal name.
+    """
+    parser = sub.add_parser(name, help=help)
+
+    def bare(args) -> int:
+        parser.print_help(sys.stderr)
+        return 2
+
+    parser.set_defaults(func=bare)
+    return parser.add_subparsers(dest=dest)
+
+
 def build_parser() -> argparse.ArgumentParser:
+    from . import __version__
+
     parser = argparse.ArgumentParser(
         prog="sdcx",
         description="Control SDCX / SDINNOVATION programmable keypads (HCY-K006 and family).",
     )
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     parser.add_argument("--json", action="store_true", help="emit JSON on stdout")
     parser.add_argument("--device", metavar="PATH", help="hidraw node to use (default: first found)")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -691,9 +710,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--colors", action="store_true", help="also read each key's current colour")
     p.set_defaults(func=cmd_keys)
 
-    light = sub.add_parser("light", help="global lighting").add_subparsers(
-        dest="light_command", required=True
-    )
+    light_parser = sub.add_parser("light", help="global lighting (bare: the same as light get)")
+    light_parser.set_defaults(func=cmd_light_get)
+    light = light_parser.add_subparsers(dest="light_command")
 
     p = light.add_parser("get", help="read the current lighting state")
     p.set_defaults(func=cmd_light_get)
@@ -714,9 +733,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--palette", action="store_true", help="use the rainbow palette instead")
     p.set_defaults(func=cmd_light_set)
 
-    key = sub.add_parser("key", help="per-key colour").add_subparsers(
-        dest="key_command", required=True
-    )
+    key = _group(sub, "key", "key_command", "per-key colour")
     p = key.add_parser("color", help="set one key's colour, or all of them")
     p.add_argument("index", help="key index, or 'all'")
     p.add_argument("color", metavar="#RRGGBB")
@@ -727,9 +744,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--search", metavar="TEXT", help="substring match on name or code")
     p.set_defaults(func=cmd_keycodes)
 
-    keymap = sub.add_parser("keymap", help="what each key does").add_subparsers(
-        dest="keymap_command", required=True
-    )
+    keymap = _group(sub, "keymap", "keymap_command", "what each key does")
 
     p = keymap.add_parser("get", help="show each key's current binding")
     p.add_argument("--layer", type=int, default=0)
@@ -745,9 +760,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--layer", type=int, default=0)
     p.set_defaults(func=cmd_keymap_reset)
 
-    macro = sub.add_parser("macro", help="macro slots").add_subparsers(
-        dest="macro_command", required=True
-    )
+    macro = _group(sub, "macro", "macro_command", "macro slots")
 
     p = macro.add_parser("get", help="show the stored macros")
     p.add_argument("--all", action="store_true", help="include empty slots")
