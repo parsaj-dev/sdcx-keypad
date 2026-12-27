@@ -41,7 +41,8 @@ what a thing does and what it costs.
 ## Tests
 
 ```sh
-python3 -m sdcx._selftest        # 37 tests, no hardware required
+python3 -m sdcx._selftest        # 38 tests, no hardware required
+python3 tools/test_dis9520.py    # 28 tests for the disassembler, made-up bytes only
 ```
 
 Everything that can be tested without the device is tested without the device: byte packing,
