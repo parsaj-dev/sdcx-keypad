@@ -4,6 +4,8 @@
 
 Linux driver and CLI for macro keypads and keyboards on the SDCX / SDINNOVATION protocol.
 
+[![PyPI](https://img.shields.io/pypi/v/sdcx-keypad?style=for-the-badge)](https://pypi.org/project/sdcx-keypad/)
+[![Tests](https://img.shields.io/github/actions/workflow/status/parsaj-dev/sdcx-keypad/test.yml?branch=master&label=tests&style=for-the-badge)](https://github.com/parsaj-dev/sdcx-keypad/actions/workflows/test.yml)
 ![License](https://img.shields.io/badge/license-MIT-blue?style=for-the-badge)
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue?style=for-the-badge)
 ![Platform](https://img.shields.io/badge/platform-Linux-informational?style=for-the-badge)
@@ -695,6 +697,19 @@ New devices, transcribed key layouts, and bug reports are welcome, from pads and
 keyboards on this protocol. The most useful contribution is the output of `sdcx report` from a
 device that is not yet verified. See [CONTRIBUTING.md](CONTRIBUTING.md),
 and use the [new device report](.github/ISSUE_TEMPLATE/new-device.md) template.
+
+### Thanks
+
+Three of the four verified devices are here because someone outside the project ran the driver
+on their own hardware and sent the result.
+
+- [@kittyconf](https://github.com/kittyconf): the SD014-K007 layout.
+- [@rebootless](https://github.com/rebootless): the SD-K4 report and the colour rounding fix.
+- [@Orsettob](https://github.com/Orsettob): the K009 layout.
+- [@b8mr8m](https://github.com/b8mr8m): the macro write bugs on firmware 106, found and diagnosed.
+- [@gergelypolonkai](https://github.com/gergelypolonkai): the G-LRA k6_n1 report.
+- [@carlosoliveirajc853-sys](https://github.com/carlosoliveirajc853-sys): the Titorion TM-002
+  findings behind the firmware notes.
 
 ---
 

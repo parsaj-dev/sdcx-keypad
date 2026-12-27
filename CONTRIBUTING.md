@@ -90,6 +90,12 @@ in leaving it `False`: a transcribed-but-unverified layout is still much
 better than the generic fallback. Just say in the pull request that it has not
 been tested on hardware.
 
+A layout marked verified also needs one line in the self-test: add the model to
+the list in `test_verified_layouts_are_the_ones_with_a_hardware_report` in
+`sdcx/_selftest.py`. The suite fails until it is there, on purpose, so that a
+layout cannot become verified by accident. The device table and the counts in
+the README can be left to the maintainer.
+
 ### Adding a recognised USB ID
 
 [`sdcx/devices.json`](sdcx/devices.json) is a rendering of the vendor bundle's
@@ -158,7 +164,8 @@ Run the self-test suite before sending a pull request:
 python3 -m sdcx._selftest
 ```
 
-It covers 38 tests and needs no hardware. There is no automated coverage for
+It covers 38 tests and needs no hardware. The same suite runs on every pull
+request. There is no automated coverage for
 hardware behaviour itself, since that needs a physical device; state in the
 pull request what was tested and on which device.
 
