@@ -314,28 +314,16 @@ def _ramp(t: float, params: EffectParams) -> Rgb:
 
 
 def _main_keys(keys: tuple[Key, ...]) -> tuple[Key, ...]:
-    """The six switches, in label order; knobs are separate on the K006."""
+    """The switches in label order; encoder actions are not LEDs."""
     return tuple(k for k in keys if k.kind == "key")
-
-
-def _ordered(keys: tuple[Key, ...]) -> tuple[Key, ...]:
-    """Every key as one strip: the switches first, then the knob actions.
-
-    Bar-style effects want a single well-defined order over all nine LEDs, and
-    key index is not it, because the indices are sparse (0-5 then 16-18) and the knob
-    actions are numbered 18, 16, 17 in physical top-to-bottom order.
-    """
-    return _main_keys(keys) + tuple(sorted(
-        (k for k in keys if k.kind != "key"), key=lambda k: (k.row, k.col)
-    ))
 
 
 def _position(key: Key, keys: tuple[Key, ...], reverse: bool) -> float:
     """Where a key sits along the pad's diagonal, 0-1.
 
-    Spatial phase comes from the physical position rather than the key index for
-    the same reason as above: the index is sparse and would leave a gap in any
-    sweep across the board.
+    Spatial phase comes from the physical position rather than the key index,
+    because the index is sparse and would leave a gap in a sweep across the board.
+    The caller supplies only positions with LEDs.
     """
     span = max(1, max(k.row + k.col for k in keys))
     t = (key.row + key.col) / span
@@ -353,7 +341,7 @@ def _bar(keys: tuple[Key, ...], fraction: float, params: EffectParams) -> Frame:
     from the overall level, so the gradient is stable as the bar grows and the
     eye reads length rather than a colour change.
     """
-    strip = _ordered(keys)
+    strip = _main_keys(keys)
     intensity = params.flt("intensity")
     lit = int(round(max(0.0, min(1.0, fraction)) * len(strip)))
     out: Frame = {}
@@ -386,6 +374,7 @@ def _solid(frame: int, elapsed: float, keys: tuple[Key, ...], params: EffectPara
 
 def _rainbow(frame: int, elapsed: float, keys: tuple[Key, ...], params: EffectParams) -> Frame:
     phase = elapsed * 0.15 * params.flt("speed")
+    keys = _main_keys(keys)
     intensity = params.flt("intensity")
     reverse = bool(params.get("reverse"))
     return {
@@ -427,8 +416,9 @@ def _chase(frame: int, elapsed: float, keys: tuple[Key, ...], params: EffectPara
 
 
 def _gradient(frame: int, elapsed: float, keys: tuple[Key, ...], params: EffectParams) -> Frame:
-    # Static by design: nine LEDs is too few for a moving gradient to read as
+    # Static by design: six LEDs is too few for a moving gradient to read as
     # anything but flicker. Use `wave` when you want motion.
+    keys = _main_keys(keys)
     intensity = params.flt("intensity")
     reverse = bool(params.get("reverse"))
     return {
@@ -441,6 +431,7 @@ def _wave(frame: int, elapsed: float, keys: tuple[Key, ...], params: EffectParam
     # One full wavelength across the pad, so at any instant there is exactly one
     # crest and one trough visible; more than that on six keys is just noise.
     phase = elapsed * params.flt("speed")
+    keys = _main_keys(keys)
     intensity = params.flt("intensity")
     reverse = bool(params.get("reverse"))
     out: Frame = {}
@@ -508,18 +499,18 @@ def _twinkle(frame: int, elapsed: float, keys: tuple[Key, ...], params: EffectPa
 
 
 def _ripple(frame: int, elapsed: float, keys: tuple[Key, ...], params: EffectParams) -> Frame:
-    strip = _ordered(keys)
+    strip = _main_keys(keys)
     if not strip:
         return {}
     origin = strip[min(int(params.get("origin")), len(strip) - 1)]
     intensity = params.flt("intensity")
     # Rings restart on a fixed period; the radius has to overshoot the pad's
     # diagonal or the last ring vanishes before it reaches the far corner.
-    reach = max(1.0, max(abs(k.row - origin.row) + abs(k.col - origin.col) for k in keys))
+    reach = max(1.0, max(abs(k.row - origin.row) + abs(k.col - origin.col) for k in strip))
     period = 1.0 / params.flt("speed")
     radius = ((elapsed % period) / period) * (reach + 1.0)
     out: Frame = {}
-    for key in keys:
+    for key in strip:
         distance = abs(key.row - origin.row) + abs(key.col - origin.col)
         # Triangular ring profile one unit wide: sharp enough to read as a ring
         # on a 3x3-ish grid, soft enough not to alias into a single key.
@@ -572,7 +563,7 @@ def _cpu(frame: int, elapsed: float, keys: tuple[Key, ...], params: EffectParams
     previous = params.state.get("stat")
     params.state["stat"] = (busy, idle)
     if previous is None:
-        return _dark(keys)
+        return _dark(_main_keys(keys))
     busy_delta = busy - previous[0]
     total_delta = busy_delta + (idle - previous[1])
     load = busy_delta / total_delta if total_delta > 0 else 0.0
@@ -659,7 +650,7 @@ def _temperature(frame: int, elapsed: float, keys: tuple[Key, ...], params: Effe
     except (OSError, ValueError):
         # The sensor can disappear under us on suspend/resume. A dark pad is a
         # better failure than tearing down the run for a single bad read.
-        return _dark(keys)
+        return _dark(_main_keys(keys))
     celsius = millidegrees / 1000.0
     low, high = params.flt("low"), params.flt("high")
     fraction = 0.0 if high <= low else (celsius - low) / (high - low)
@@ -671,10 +662,10 @@ def _clock(frame: int, elapsed: float, keys: tuple[Key, ...], params: EffectPara
 
     How to read it: the six main keys are one 6-bit number, most significant at
     the top-left, reading left to right along the top row and then the bottom.
-    Six bits covers 0-63, which is every hour, minute and second value. The knob
-    LEDs say which field you are looking at: one lit = hour, two = minute,
-    three = second. With --field cycle it steps through all three, --dwell
-    seconds each; pin it with --field minute if you only care about one.
+    Six bits covers 0-63, which is every hour, minute and second value. Encoder
+    actions are not LEDs. With --field cycle it steps through all three, --dwell
+    seconds each, without a field indicator; pin it with --field minute to show
+    an unambiguous field.
     """
     now = time.localtime()
     fields = (("hour", now.tm_hour), ("minute", now.tm_min), ("second", now.tm_sec))
@@ -687,14 +678,11 @@ def _clock(frame: int, elapsed: float, keys: tuple[Key, ...], params: EffectPara
 
     intensity = params.flt("intensity")
     on = _scale(params.rgb("color"), intensity)
-    marker = _scale(params.rgb("secondary_color"), intensity)
+    keys = _main_keys(keys)
     out: Frame = _dark(keys)
-    for position, key in enumerate(_main_keys(keys)[:6]):
+    for position, key in enumerate(keys[:6]):
         if value & (1 << (5 - position)):
             out[key.index] = on
-    for position, key in enumerate(_ordered(keys)[len(_main_keys(keys)):]):
-        if position <= step:
-            out[key.index] = marker
     return out
 
 
@@ -790,7 +778,7 @@ EFFECTS: dict[str, Effect] = {
         "ripple", "expanding rings from one key", _ripple,
         help=(
             "Rings expanding outward from --origin (a position in the key order, "
-            "0-5 for the switches, 6-8 for the knob actions) and repeating. "
+            "clamped to the last switch) and repeating. "
             "Distance is measured on the physical grid, so the rings look right "
             "despite the sparse key indices."
         ),
@@ -799,7 +787,7 @@ EFFECTS: dict[str, Effect] = {
     "cpu": Effect(
         "cpu", "heat map of real CPU load from /proc/stat", _cpu,
         help=(
-            "A bar across all nine LEDs showing CPU busy time, measured as the "
+            "A bar across the switch LEDs showing CPU busy time, measured as the "
             "delta between frames, because /proc/stat counters are cumulative since "
             "boot, so one sample would only ever tell you the average since boot. "
             "--smoothing controls how twitchy it is."
@@ -833,9 +821,9 @@ EFFECTS: dict[str, Effect] = {
             "Binary clock. The six switches are one 6-bit number, most "
             "significant at top-left, reading left to right along the top row "
             "then the bottom; six bits covers 0-63, so every hour, minute and "
-            "second value fits. The knob LEDs say which field is showing: one lit "
-            "= hour, two = minute, three = second. --field cycle steps through all "
-            "three every --dwell seconds; --field minute pins it to one."
+            "second value fits. --field cycle steps through all "
+            "three every --dwell seconds without a field indicator; --field minute "
+            "pins it to one. --secondary-color is accepted for compatibility."
         ),
         params=_params("color", "secondary_color", "field", "dwell", "intensity"),
     ),

@@ -394,5 +394,60 @@ class TestMacroTransfer(unittest.TestCase):
         self.assertEqual(pad.transport.written[1][2:5], [56, 56, 0])
 
 
+class TestEffectRendering(unittest.TestCase):
+    def test_cpu_bar_uses_only_visible_keys(self):
+        from unittest.mock import patch
+
+        from .effects import EFFECTS, EffectParams
+        from .layouts import get_layout
+
+        keys = get_layout(0x0816, 0x246F).keys
+        render = EFFECTS["cpu"].render
+        params = EffectParams()
+        with patch("sdcx.effects._read_proc_stat", side_effect=[(100, 100), (150, 150)]):
+            first = render(0, 0.0, keys, params)
+            half = render(1, 1.0, keys, params)
+        self.assertEqual(first, dict.fromkeys(range(6), (0, 0, 0)))
+        self.assertEqual(set(half), set(range(6)))
+        self.assertEqual([i for i, rgb in half.items() if rgb != (0, 0, 0)], [0, 1, 2])
+
+    def test_spatial_effects_ignore_encoder_positions(self):
+        from .effects import EFFECTS, EffectParams
+        from .layouts import get_layout
+
+        keys = get_layout(0x0816, 0x246F).keys
+        switches = tuple(k for k in keys if k.kind == "key")
+        for name in ("rainbow", "gradient", "wave", "ripple"):
+            with self.subTest(effect=name):
+                render = EFFECTS[name].render
+                # Removing unlit controls must not change the rendered image.
+                self.assertEqual(render(0, 0.0, keys, EffectParams()),
+                                 render(0, 0.0, switches, EffectParams()))
+        params = EffectParams()
+        gradient = EFFECTS["gradient"].render(0, 0.0, keys, params)
+        self.assertEqual(gradient[0], params.rgb("color"))
+        self.assertEqual(gradient[5], params.rgb("secondary_color"))
+        # Preserve the accepted CLI range, but clamp an unavailable origin.
+        ripple = EFFECTS["ripple"].render
+        self.assertEqual(ripple(0, 0.0, keys, EffectParams(values={"origin": 8})),
+                         ripple(0, 0.0, keys, EffectParams(values={"origin": 5})))
+
+    def test_clock_preserves_binary_digits_without_encoder_writes(self):
+        from time import struct_time
+        from unittest.mock import patch
+
+        from .effects import EFFECTS, EffectParams
+        from .layouts import get_layout
+
+        keys = get_layout(0x0816, 0x246F).keys
+        params = EffectParams(values={"field": "minute"})
+        fixed_time = struct_time((2026, 12, 27, 7, 45, 12, 6, 361, 0))
+        with patch("sdcx.effects.time.localtime", return_value=fixed_time):
+            frame = EFFECTS["clock"].render(0, 0.0, keys, params)
+        self.assertEqual(set(frame), set(range(6)))
+        # 45 is 0b101101, most significant bit first.
+        self.assertEqual([i for i, rgb in frame.items() if rgb != (0, 0, 0)], [0, 2, 3, 5])
+
+
 if __name__ == "__main__":
     unittest.main()
