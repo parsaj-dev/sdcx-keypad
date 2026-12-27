@@ -675,6 +675,12 @@ for completeness, and nothing in this package can send them. A mistake in that p
 device with no recovery short of hardware intervention. See [CONTRIBUTING.md](CONTRIBUTING.md)
 before proposing to add them.
 
+For reading firmware offline there is [`tools/dis9520.py`](tools/dis9520.py), a disassembler for
+images built for the MCU the vendor labels `9520`. It reads a file and prints a listing. It does
+not talk to a device, and the repository holds no firmware. Its opcode table is inferred from
+one image; [`docs/FIRMWARE-9520.md`](docs/FIRMWARE-9520.md) says what is established and what
+is guessed.
+
 `factory-reset` is implemented. It discards the keymap, macros, and per-key colours, which is why
 it is gated behind `--yes`.
 
