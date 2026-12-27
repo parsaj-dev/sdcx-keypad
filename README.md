@@ -4,7 +4,7 @@
 
 Linux driver and CLI for macro keypads and keyboards on the SDCX / SDINNOVATION protocol.
 
-[![PyPI](https://img.shields.io/pypi/v/sdcx-keypad?style=for-the-badge)](https://pypi.org/project/sdcx-keypad/)
+[![PyPI](https://img.shields.io/pypi/v/sdcx-keypad?style=for-the-badge&cacheSeconds=3600)](https://pypi.org/project/sdcx-keypad/)
 [![Tests](https://img.shields.io/github/actions/workflow/status/parsaj-dev/sdcx-keypad/test.yml?branch=master&label=tests&style=for-the-badge)](https://github.com/parsaj-dev/sdcx-keypad/actions/workflows/test.yml)
 ![License](https://img.shields.io/badge/license-MIT-blue?style=for-the-badge)
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue?style=for-the-badge)
