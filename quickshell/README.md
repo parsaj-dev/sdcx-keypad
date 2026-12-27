@@ -18,7 +18,7 @@ adapting for a different Quickshell config. The service is the reusable part.
 | `keypad/KeypadContent.qml` | Tab switching, plus the states where no keypad is reachable. |
 | `keypad/KeypadLightPane.qml` | Firmware lighting: effect, brightness, speed, colour. |
 | `keypad/KeypadKeysPane.qml` | The pad drawn to scale, per-key colour and key bindings. |
-| `keypad/KeypadEffectsPane.qml` | Host-rendered effects, built from `sdcx effect list --json`. |
+| `keypad/KeypadEffectsPane.qml` | Host-rendered effects, built from `sdcx --json effect list`. |
 | `keypad/KeypadDevicePane.qml` | Firmware version, USB ID, profile switching. |
 | `keypad/KeypadColorPicker.qml` | Preset swatches, hue/saturation sliders, hex entry. |
 | `keypad/KeypadNote.qml` | The one-line explainer shown at the top of a pane. |
@@ -55,7 +55,7 @@ field, so the service never parses human prose. Two consequences worth knowing i
 - **Feature detection is by probing, not by version.** `keymap` arrived after the first
   release, so the service runs `sdcx keymap --help` and hides binding controls if it fails.
 - **The effect list is data.** Each effect's parameters, ranges and help text come from
-  `sdcx effect list --json`, so adding an effect to the driver makes it appear in the UI
+  `sdcx --json effect list`, so adding an effect to the driver makes it appear in the UI
   with its own controls and no QML change.
 - **`PermissionDenied` is a state, not an error.** The config interface is root-owned until the
   udev rule is installed, which is the expected condition on first run. The widget shows an

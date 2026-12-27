@@ -164,7 +164,7 @@ Run the self-test suite before sending a pull request:
 python3 -m sdcx._selftest
 ```
 
-It covers 42 tests and needs no hardware. The same suite runs on every pull
+It needs no hardware. The same suite runs on every pull
 request. There is no automated coverage for
 hardware behaviour itself, since that needs a physical device; state in the
 pull request what was tested and on which device.

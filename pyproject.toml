@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sdcx-keypad"
-version = "0.1.3"
+version = "0.1.4"
 description = "Linux driver and CLI for USB macropads and keyboards on the SDCX / SDINNOVATION protocol"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -21,6 +21,7 @@ classifiers = [
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: System :: Hardware :: Hardware Drivers",
     "Typing :: Typed",
 ]
