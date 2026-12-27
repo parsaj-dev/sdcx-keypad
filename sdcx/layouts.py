@@ -256,6 +256,11 @@ _SD_K4 = Layout(
     ),
 )
 
+# 0816:2471, contributed in pull request #11. USB strings "SDINNOVATION" /
+# "SIDE-KEYBOARD", the same as the K006 and K007. Verified from the
+# contributor's 'sdcx report' with this layout in place: colour indices 0-8
+# match the physical keys, all nine keys and both encoders remap, and the six
+# modes behave as named. 0816_2471.json declares the K006's mode list.
 _K009 = Layout(
     model="K009",
     vendor_id=0x0816,
@@ -266,7 +271,9 @@ _K009 = Layout(
     verified=True,
     modes=_K006_MODES,
     keys=(
-        # Tre file visive da 3 tasti (0-8)
+        # Three visual rows of three, from the x/y coordinates in
+        # 0816_2471.json: indices 0-2 sit at y=0.59, 3-5 at y=1.89,
+        # 6-8 at y=3.18.
         Key(0, "Key 1", 0, 0),
         Key(1, "Key 2", 0, 1),
         Key(2, "Key 3", 0, 2),
@@ -276,7 +283,10 @@ _K009 = Layout(
         Key(6, "Key 7", 2, 0),
         Key(7, "Key 8", 2, 1),
         Key(8, "Key 9", 2, 2),
-        # Due manopole cliccabili (blocco sparso 16-21, identico al K007)
+        # Two clickable rotary encoders on the same sparse block as the
+        # K007's, 16-21. Direction follows the factory keymap read off the
+        # device: 17 and 20 are volume up, 18 and 21 volume down. The vendor
+        # JSON captions them the other way round here too.
         Key(17, "Knob 1 CW", 0, 3, kind="knob"),
         Key(16, "Knob 1 press", 1, 3, kind="knob"),
         Key(18, "Knob 1 CCW", 2, 3, kind="knob"),

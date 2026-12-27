@@ -7,7 +7,7 @@ labels: device
 
 <!--
 Thanks! Device reports are the most useful thing anyone can send this project.
-Two devices are hardware-verified; everything else is recognised on trust, so
+Four devices are hardware-verified; everything else is recognised on trust, so
 even a report that says "recognised but untested" moves things forward.
 
 Run this from a checkout and paste the whole output below:
