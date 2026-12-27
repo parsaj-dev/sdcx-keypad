@@ -256,11 +256,42 @@ _SD_K4 = Layout(
     ),
 )
 
+_K009 = Layout(
+    model="K009",
+    vendor_id=0x0816,
+    product_id=0x2471,
+    matrix_rows=6,
+    matrix_cols=5,
+    mcu_type="951",
+    verified=True,
+    modes=_K006_MODES,
+    keys=(
+        # Tre file visive da 3 tasti (0-8)
+        Key(0, "Key 1", 0, 0),
+        Key(1, "Key 2", 0, 1),
+        Key(2, "Key 3", 0, 2),
+        Key(3, "Key 4", 1, 0),
+        Key(4, "Key 5", 1, 1),
+        Key(5, "Key 6", 1, 2),
+        Key(6, "Key 7", 2, 0),
+        Key(7, "Key 8", 2, 1),
+        Key(8, "Key 9", 2, 2),
+        # Due manopole cliccabili (blocco sparso 16-21, identico al K007)
+        Key(17, "Knob 1 CW", 0, 3, kind="knob"),
+        Key(16, "Knob 1 press", 1, 3, kind="knob"),
+        Key(18, "Knob 1 CCW", 2, 3, kind="knob"),
+        Key(20, "Knob 2 CW", 0, 4, kind="knob"),
+        Key(19, "Knob 2 press", 1, 4, kind="knob"),
+        Key(21, "Knob 2 CCW", 2, 4, kind="knob"),
+    ),
+)
+
 LAYOUTS: dict[tuple[int, int], Layout] = {
     (_K006.vendor_id, _K006.product_id): _K006,
     (_K007.vendor_id, _K007.product_id): _K007,
     (_K6N1.vendor_id, _K6N1.product_id): _K6N1,
     (_SD_K4.vendor_id, _SD_K4.product_id): _SD_K4,
+    (_K009.vendor_id, _K009.product_id): _K009,
 }
 
 
