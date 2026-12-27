@@ -2,7 +2,7 @@
 
 Most contributions here take two minutes and need nothing but the keypad already
 on the desk. You do not need to know the USB protocol, read the firmware, or set
-anything up: there are 196 recognised USB IDs and two that have been
+anything up: there are 196 recognised USB IDs and four that have been
 verified against real hardware, so a short report from anyone else's keypad is
 genuinely useful. Reports are welcome from any device on this protocol, full
 keyboards included. Pick whatever below matches the time you have.
@@ -158,7 +158,7 @@ Run the self-test suite before sending a pull request:
 python3 -m sdcx._selftest
 ```
 
-It covers 37 tests and needs no hardware. There is no automated coverage for
+It covers 38 tests and needs no hardware. There is no automated coverage for
 hardware behaviour itself, since that needs a physical device; state in the
 pull request what was tested and on which device.
 

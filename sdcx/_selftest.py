@@ -272,7 +272,7 @@ class TestLayouts(unittest.TestCase):
 
         self.assertEqual(
             [layout.model for layout in LAYOUTS.values() if layout.verified],
-            ["HCY-K006", "SD014-K007", "SD-K4"],
+            ["HCY-K006", "SD014-K007", "SD-K4", "K009"],
         )
 
     def test_light_colour_survives_a_read_write_cycle(self):

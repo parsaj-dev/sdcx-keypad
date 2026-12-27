@@ -33,8 +33,9 @@ that might mean something else on a given device.
 | **HCY-K006** | `0816:246f` | product `SIDE-KEYBOARD`, manufacturer `SDINNOVATION`, MCU `951` | 6 keys plus a clickable rotary encoder. Sold by Shenzhen HCY (szhcykb.com). |
 | **SD014-K007** | `0816:2473` | product `SIDE-KEYBOARD`, manufacturer `SDINNOVATION`, MCU `951` | 12 keys plus two clickable rotary encoders. PCB marking `SD014_K007_12Key_RGB_V1.0`. |
 | **SD-K4** | `7dfa:dcfd` | product `SD-K4`, manufacturer `SDCXinnovation`, MCU `9800` | 4 keys in a row, no knob. Case marked HCY-004. Issue #6. |
+| **K009** | `0816:2471` | product `SIDE-KEYBOARD`, manufacturer `SDINNOVATION`, MCU `951` | 9 keys in a 3x3 grid plus two clickable rotary encoders. Pull request #11. |
 
-Three of the 196 recognised IDs have been run against real hardware. Everything else below is
+Four of the 196 recognised IDs have been run against real hardware. Everything else below is
 recognised and expected to work, but untested.
 
 ---
