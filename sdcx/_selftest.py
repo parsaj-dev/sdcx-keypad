@@ -11,11 +11,12 @@ from __future__ import annotations
 
 import json
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 from unittest.mock import patch
 
-from .cli import main
+from . import __version__, cli
+from .cli import build_parser, main
 from .device import DeviceInfo, SdcxError
 from .keycodes import (
     TYPE_CONSUMER,
@@ -152,6 +153,40 @@ class TestInfo(unittest.TestCase):
                     self.assertEqual(main(["--json", "info"]), 0)
                 config = json.loads(out.getvalue())["config"]
                 self.assertEqual((config["layer"], config["layer_count"]), (layer, 1))
+
+
+class TestCommandLine(unittest.TestCase):
+    def test_version(self):
+        with redirect_stdout(StringIO()) as out, self.assertRaises(SystemExit) as stop:
+            main(["--version"])
+        self.assertEqual(stop.exception.code, 0)
+        self.assertEqual(out.getvalue().strip(), f"sdcx {__version__}")
+
+    def test_bare_light_is_light_get(self):
+        parser = build_parser()
+        self.assertIs(parser.parse_args(["light"]).func, cli.cmd_light_get)
+        self.assertIs(parser.parse_args(["light", "off"]).func, cli.cmd_light_off)
+
+    def test_bare_group_prints_its_own_help(self):
+        for group, subcommand in (("keymap", "reset"), ("key", "color"), ("macro", "reset")):
+            with self.subTest(group=group):
+                with redirect_stderr(StringIO()) as err, redirect_stdout(StringIO()) as out:
+                    self.assertEqual(main([group]), 2)
+                self.assertEqual(out.getvalue(), "")
+                self.assertIn(f"usage: sdcx {group}", err.getvalue())
+                self.assertIn(subcommand, err.getvalue())
+                self.assertNotIn(f"{group}_command", err.getvalue())
+
+    def test_keymap_set_names_the_index(self):
+        pad = _fake_pad()
+        with patch("sdcx.cli.Keypad.open", return_value=pad):
+            with redirect_stdout(StringIO()) as out:
+                self.assertEqual(main(["keymap", "set", "4", "kp_7"]), 0)
+            self.assertEqual(out.getvalue().strip(), "Index 4 is now kp_7.")
+            with redirect_stdout(StringIO()) as out:
+                self.assertEqual(main(["--json", "keymap", "set", "4", "kp_7"]), 0)
+            reply = json.loads(out.getvalue())
+            self.assertEqual((reply["ok"], reply["layer"], reply["key"]["name"]), (True, 0, "kp_7"))
 
 
 class TestKeymapPacking(unittest.TestCase):

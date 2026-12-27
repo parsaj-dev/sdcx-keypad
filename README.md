@@ -202,7 +202,7 @@ exhaustive rule covering every supported USB ID for use in either path.
 sdcx list                              # is it there, and on which hidraw node
 sdcx info                              # firmware, serial, active profile, auto-sleep
 sdcx light off                         # turn off the RGB, persists across reboots
-sdcx light get                         # current lighting state
+sdcx light get                         # current lighting state (a bare `sdcx light` does the same)
 sdcx light mode breath                 # switch effect, using the firmware's own defaults
 sdcx light set --brightness 2 --color '#ff8800'
 sdcx light mode custom                 # hand per-key colour control to the host
