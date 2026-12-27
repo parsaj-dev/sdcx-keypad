@@ -530,9 +530,9 @@ low density.
 | `--intensity` | `1.0` | `0.0`-`1.0` | overall brightness ceiling |
 | `--seed` | `0` | `0`-`2147483647` | seed for randomised effects |
 
-**`ripple`**: rings expanding outward from `--origin` (a position in the key order, `0`-`5` for
-the switches, `6`-`8` for the knob actions) and repeating. Distance is measured on the physical
-grid, so the rings look right despite the sparse key indices.
+**`ripple`**: rings expanding outward from `--origin` (a position in the switch order) and
+repeating. On the HCY-K006, positions `0`-`5` select the six switches; `6`-`8` clamp to the last
+switch. Distance is measured on the switch grid, ignoring unlit encoder actions.
 
 | flag | default | range | meaning |
 |---|---|---|---|
@@ -543,10 +543,8 @@ grid, so the rings look right despite the sparse key indices.
 | `--speed` | `1.0` | `0.05`-`20.0` | animation rate multiplier |
 | `--intensity` | `1.0` | `0.0`-`1.0` | overall brightness ceiling |
 
-**`cpu`**: a bar across nine colour entries (six keys and the three encoder indices) showing CPU
-busy time. On the HCY-K006 the encoder has no LEDs, so only the six key segments are visible;
-restricting the bar to lit keys is tracked in
-[#5](https://github.com/parsaj-dev/sdcx-keypad/issues/5). The load is measured as the delta
+**`cpu`**: a bar across the switch LEDs showing CPU busy time. On the HCY-K006, the bar uses
+all six switches and excludes the three unlit encoder indices. The load is measured as the delta
 between frames, since `/proc/stat` counters are cumulative since boot and a single sample would
 only give the average since boot. `--smoothing` controls how twitchy it is.
 
@@ -586,11 +584,10 @@ name, not by number, since hwmon numbering shuffles between boots.
 
 **`clock`**: a binary clock. The six switches are one 6-bit number, most significant bit at
 top-left, reading left to right along the top row then the bottom row; six bits covers 0 to 63,
-which fits every hour, minute and second value. The encoder entries indicate which field is
-showing: one lit means hour, two means minute, three means second. The HCY-K006 encoder has no
-LEDs, so the indicator is not visible there
-([#5](https://github.com/parsaj-dev/sdcx-keypad/issues/5)). `--field cycle` steps through all three
-every `--dwell` seconds; `--field minute` pins it to one field.
+which fits every hour, minute and second value. Unlit encoder actions are excluded.
+`--field cycle` steps through all three every `--dwell` seconds without a field indicator;
+`--field minute` pins the display to one unambiguous field. `--secondary-color` remains accepted
+for compatibility but is not used by the clock.
 
 | flag | default | range | meaning |
 |---|---|---|---|
