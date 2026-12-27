@@ -705,6 +705,8 @@ on their own hardware and sent the result.
 - [@Orsettob](https://github.com/Orsettob): the K009 layout.
 - [@b8mr8m](https://github.com/b8mr8m): the macro write bugs on firmware 106, found and diagnosed.
 - [@gergelypolonkai](https://github.com/gergelypolonkai): the G-LRA k6_n1 report.
+- [@manojLuffy](https://github.com/manojLuffy): the layer number in `sdcx info`.
+- [@Navinkumar2001](https://github.com/Navinkumar2001): effects kept to the keys that have LEDs.
 - [@carlosoliveirajc853-sys](https://github.com/carlosoliveirajc853-sys): the Titorion TM-002
   findings behind the firmware notes.
 
