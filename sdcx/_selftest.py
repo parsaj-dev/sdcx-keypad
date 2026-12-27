@@ -9,9 +9,14 @@ formats in docs/PROTOCOL.md §3.3 and §3.5 without a keypad plugged in.
 
 from __future__ import annotations
 
+import json
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
+from unittest.mock import patch
 
-from .device import SdcxError
+from .cli import main
+from .device import DeviceInfo, SdcxError
 from .keycodes import (
     TYPE_CONSUMER,
     TYPE_CONTROL,
@@ -129,6 +134,24 @@ def _fake_pad():
     pad.info = None
     pad.layout = get_layout(0x0816, 0x246F)
     return pad
+
+
+class TestInfo(unittest.TestCase):
+    def test_single_layer_numbering(self):
+        for layer in (0, 1):
+            pad = _fake_pad()
+            pad.info = DeviceInfo("/dev/hidraw0", 0x0816, 0x246F, "test", "")
+            reply = bytearray(64)
+            reply[17:19] = (1, layer)  # layer count and active layer
+            pad.transport.responses = [bytes(reply), bytes(reply)]
+            with self.subTest(layer=layer), patch("sdcx.cli.Keypad.open", return_value=pad):
+                with redirect_stdout(StringIO()) as out:
+                    self.assertEqual(main(["info"]), 0)
+                self.assertRegex(out.getvalue(), r"layer\s+1 of 1")
+                with redirect_stdout(StringIO()) as out:
+                    self.assertEqual(main(["--json", "info"]), 0)
+                config = json.loads(out.getvalue())["config"]
+                self.assertEqual((config["layer"], config["layer_count"]), (layer, 1))
 
 
 class TestKeymapPacking(unittest.TestCase):
