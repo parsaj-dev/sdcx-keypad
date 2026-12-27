@@ -104,7 +104,9 @@ def cmd_info(args) -> int:
             print(f"  firmware      {config.firmware}")
             print(f"  serial        {config.serial or '-'}")
             print(f"  profile       {config.profile + 1} of {config.profile_count}")
-            print(f"  layer         {config.layer + 1} of {config.layer_count}")
+            # Single-layer firmware reports either 0 or 1 for the active layer.
+            layer = min(config.layer + 1, config.layer_count)
+            print(f"  layer         {layer} of {config.layer_count}")
             print(f"  auto sleep    {config.auto_sleep_time}s")
     return 0
 
